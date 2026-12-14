@@ -1,0 +1,47 @@
+.example-runner {
+  margin: -4px 0 20px;
+  color: var(--text-muted);
+  font: 13px/1.6 var(--font-sans);
+}
+.example-entry, .example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.example-entry .btn { color: var(--green-deep); border-color: var(--border-strong); }
+.example-live {
+  min-width: 0;
+  overflow: hidden;
+  margin-top: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+.example-intro, .example-actions { padding: 12px 15px; }
+.example-intro strong { margin-right: 4px; color: var(--green-deep); }
+.example-intro details { margin-top: 6px; }
+.example-intro summary { cursor: pointer; color: var(--green-deep); }
+.example-intro pre, .example-live .example-output {
+  margin: 8px 0 0;
+  padding: 12px;
+  max-height: 230px;
+  overflow: auto;
+  background: var(--editor-bg);
+  color: var(--ed-identifier);
+  border-radius: var(--radius-sm);
+  font: 12px/1.65 var(--font-mono);
+}
+.example-live .example-output { margin: 0; border-radius: 0; }
+.example-edit .cm-editor, .example-edit .cm-scroller {
+  font: 13px/1.65 var(--font-mono);
+}
+.example-actions span { margin-right: auto; color: var(--text-muted); font-size: 12px; }
+.example-actions .btn:disabled { cursor: default; opacity: .55; }
+.example-status:not(:empty), .example-error {
+  padding: 8px 15px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.example-error { color: var(--error); background: var(--error-bg); }

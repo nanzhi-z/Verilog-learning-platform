@@ -337,39 +337,20 @@ export class Vec {
     return s;
   }
 
-  private hexDigit(b: Bit[]): string {
-    if (b.some((x) => x === 'x')) return 'x';
-    if (b.some((x) => x === 'z')) return 'z';
-    return b.reduce<number>((acc, x, i) => acc + (x === 1 ? 1 << i : 0), 0).toString(16);
+  // 位数组低位在前。分组必须从最低位开始，最高组允许不足一整组。
+  private groupedDigits(size: 3 | 4): string {
+    let s = '';
+    for (let i = 0; i < this.width; i += size) {
+      const g = this.bits.slice(i, i + size);
+      const digit = g.includes('x') ? 'x' : g.includes('z') ? 'z' :
+        g.reduce<number>((n, bit, j) => n + (bit === 1 ? 1 << j : 0), 0).toString(1 << size);
+      s = digit + s;
+    }
+    return s || '0';
   }
 
-  toHexString(): string {
-    if (this.width === 0) return '';
-    let s = '';
-    for (let i = this.width - 4; i >= 0 || s === ''; i -= 4) {
-      let nib: Bit[];
-      if (i >= 0) nib = this.bits.slice(i, i + 4);
-      else {
-        nib = this.bits.slice(0, i + 4);
-        while (nib.length < 4) nib.push(0); // zero pad high
-      }
-      s += this.hexDigit(nib);
-      if (i <= 0) break;
-    }
-    return s;
-  }
-
-  toOctString(): string {
-    let s = '';
-    for (let i = this.width - 3; i >= 0; i -= 3) {
-      const g = this.bits.slice(i, i + 3);
-      while (g.length < 3) g.push(0);
-      if (g.some((x) => x === 'x')) s += 'x';
-      else if (g.some((x) => x === 'z')) s += 'z';
-      else s += g.reduce<number>((acc, x, j) => acc + (x === 1 ? 1 << j : 0), 0).toString(8);
-    }
-    return s === '' ? '0' : s;
-  }
+  toHexString(): string { return this.groupedDigits(4); }
+  toOctString(): string { return this.groupedDigits(3); }
 
   toDecString(): string {
     if (!this.isKnown()) return 'x';

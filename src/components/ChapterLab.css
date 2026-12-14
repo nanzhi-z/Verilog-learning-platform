@@ -1,0 +1,59 @@
+.micro-lab {
+  margin: 22px 0;
+  padding: 16px 18px;
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.75;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green-deep);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.micro-intro, .micro-head, .micro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.micro-intro, .micro-head { justify-content: space-between; }
+.micro-intro, .micro-intro button, .micro-head button {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--green-deep);
+}
+.micro-head { margin: 6px 0 3px; font-size: 17px; }
+.micro-lab button { cursor: pointer; background: transparent; border: none; padding: 2px 0; }
+.micro-lab button:disabled { cursor: default; opacity: 0.6; }
+.micro-controls { margin-top: 12px; font-size: 14px; }
+.micro-controls button {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-width: 45px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+}
+.micro-controls button:hover:not(:disabled), .micro-controls button[aria-pressed="true"] {
+  color: var(--brand-text);
+  border-color: var(--green-deep);
+  background: var(--green-bg);
+}
+.micro-controls label { display: grid; gap: 3px; flex: 1 1 130px; }
+.micro-controls input { width: 100%; accent-color: var(--green-deep); cursor: pointer; }
+.micro-lab output {
+  display: block;
+  margin-top: 12px;
+  background: var(--editor-bg);
+  color: #d6ffe5;
+  font: 14px/1.8 var(--font-mono), var(--font-sans);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+}
+.micro-answer { margin-top: 6px; font-size: 14px; }
+.gate-comparison .lab-diagram { margin-top: 12px; }
+.gate-comparison output > * { display: block; }
+.gate-comparison output [aria-current="true"] { color: #87f2bb; font-weight: 700; }
+.gate-comparison .micro-controls button { padding: 7px 11px; }

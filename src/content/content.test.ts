@@ -15,7 +15,8 @@ describe('course content integrity', () => {
       for (const ex of ch.exercises) {
         const r = simulate([ex.solution, ex.testbench], SIM_OPTS);
         const ok =
-          r.errors.length === 0 && r.console.join('\n').includes('ALL TESTS PASSED');
+          r.finished && r.errors.length === 0 && !r.console.some(l => l.includes('FAIL')) &&
+          r.console.join('\n').includes('ALL TESTS PASSED');
         if (!ok) {
           failures.push(
             `ch${ch.id} ex${ex.id} "${ex.title}": ` +
@@ -27,6 +28,13 @@ describe('course content integrity', () => {
       }
     }
     expect(failures, failures.join('\n')).toEqual([]);
+  });
+
+  it('maps explanations to non-empty solution lines', () => {
+    for (const ch of chapters) for (const e of ch.exercises) {
+      const lines = e.solution.split('\n');
+      for (const { line } of e.explain ?? []) expect(lines[line-1]?.trim(), ch.id + '/' + e.id + ':' + line).toBeTruthy();
+    }
   });
 
   it('starter code is not the solution and mentions TODO', () => {

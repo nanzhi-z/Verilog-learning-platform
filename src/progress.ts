@@ -3,27 +3,60 @@ import { chapters, chapterIndex, exKey } from './content';
 
 const KEY = 'lv-progress-v1';
 
+interface Attempt {
+  failed?: string;
+  passed?: string;
+  lastPassed: boolean;
+}
+
 export interface Progress {
   completed: string[]; // exKeys "01/2"
   read: string[]; // chapter ids
   starred: string[]; // bookmarked / wrong-question exKeys
   notes: Record<string, string>; // exKey → personal note
+  quiz: Record<string, (number | null)[]>; // chapter id → 每题所选选项下标（未作答为 null）
+  attempts: Record<string, Attempt>;
+  reading: { cid: string; section: number } | null;
 }
 
-const empty: Progress = { completed: [], read: [], starred: [], notes: {} };
+const empty: Progress = {
+  completed: [], read: [], starred: [], notes: {}, quiz: {}, attempts: {}, reading: null,
+};
+
+const strArray = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+/** 兼容只有基础进度的旧备份。浏览器启动和文件导入共用解析。 */
+function parseProgress(data: unknown): Progress | null {
+  if (!data || typeof data !== 'object') return null;
+  const p = data as Partial<Progress>;
+  if (!Array.isArray(p.completed) || !Array.isArray(p.read)) return null;
+  const attempts: Progress['attempts'] = {};
+  for (const [key, a] of Object.entries(p.attempts ?? {})) {
+    if (!/^\d+\/\d+$/.test(key) || !a || typeof a !== 'object') continue;
+    attempts[key] = {
+      failed: typeof a.failed === 'string' ? a.failed : undefined,
+      passed: typeof a.passed === 'string' ? a.passed : undefined,
+      lastPassed: a.lastPassed === true,
+    };
+  }
+  const r = p.reading;
+  return {
+    completed: strArray(p.completed),
+    read: strArray(p.read),
+    starred: strArray(p.starred),
+    notes: Object.fromEntries(Object.entries(p.notes ?? {}).filter(([, note]) => typeof note === 'string')),
+    quiz: Object.fromEntries(Object.entries(p.quiz ?? {}).filter(([, answers]) => Array.isArray(answers))),
+    attempts,
+    reading: r && chapterIndex.has(r.cid) && Number.isInteger(r.section) && r.section >= 0 ? r : null,
+  };
+}
 
 function load(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty;
-    const p = JSON.parse(raw);
-    if (!Array.isArray(p.completed) || !Array.isArray(p.read)) return empty;
-    return {
-      completed: p.completed,
-      read: p.read,
-      starred: Array.isArray(p.starred) ? p.starred : [],
-      notes: p.notes && typeof p.notes === 'object' ? p.notes : {},
-    };
+    return parseProgress(JSON.parse(raw)) ?? empty;
   } catch {
     return empty;
   }
@@ -41,6 +74,29 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
+/** 每题只保留最近一次错误版和通过版。自由实验不应调用此函数。 */
+export function recordAttempt(key: string, code: string, passed: boolean) {
+  const attempt = { ...current.attempts[key], [passed ? 'passed' : 'failed']: code, lastPassed: passed };
+  current = {
+    ...current,
+    attempts: { ...current.attempts, [key]: attempt },
+    starred: passed || current.starred.includes(key) ? current.starred : [key, ...current.starred],
+  };
+  emit();
+}
+
+/** section 从 1 开始，0 表示章首。 */
+export function rememberReading(cid: string, section: number, finished: boolean) {
+  const mark = finished && !current.read.includes(cid);
+  if (!mark && current.reading?.cid === cid && current.reading.section === section) return;
+  current = {
+    ...current,
+    reading: { cid, section },
+    read: mark ? [...current.read, cid] : current.read,
+  };
+  emit();
+}
+
 export function useProgress(): Progress & {
   isDone: (cid: string, eid: string) => boolean;
   isRead: (cid: string) => boolean;
@@ -51,7 +107,7 @@ export function useProgress(): Progress & {
   unlocked: (cid: string, eid: string) => boolean;
   /** all exercises of a chapter completed */
   chapterDone: (cid: string) => boolean;
-  /** chapter content accessible (reading + first exercise) */
+  /** 仅控制本章练习开放，正文可自由阅读 */
   chapterUnlocked: (cid: string) => boolean;
   totalDone: number;
   /** starred / wrong-question book */
@@ -59,6 +115,9 @@ export function useProgress(): Progress & {
   toggleStar: (cid: string, eid: string) => void;
   getNote: (cid: string, eid: string) => string;
   setNote: (cid: string, eid: string, text: string) => void;
+  /** 章末自测作答记录（未作答的题为 null） */
+  getQuiz: (cid: string) => (number | null)[];
+  setQuiz: (cid: string, picked: (number | null)[]) => void;
 } {
   const [, force] = useState(0);
   useEffect(() => {
@@ -122,7 +181,7 @@ export function useProgress(): Progress & {
   }, []);
 
   const reset = useCallback(() => {
-    current = { completed: [], read: [], starred: [], notes: {} };
+    current = empty;
     emit();
   }, []);
 
@@ -155,6 +214,16 @@ export function useProgress(): Progress & {
     emit();
   }, []);
 
+  const getQuiz = useCallback((cid: string) => current.quiz[cid] ?? [], []);
+
+  const setQuiz = useCallback((cid: string, picked: (number | null)[]) => {
+    const quiz = { ...current.quiz };
+    if (picked.some((v) => v !== null)) quiz[cid] = picked;
+    else delete quiz[cid];
+    current = { ...current, quiz };
+    emit();
+  }, []);
+
   return {
     ...current,
     isDone,
@@ -170,7 +239,48 @@ export function useProgress(): Progress & {
     toggleStar,
     getNote,
     setNote,
+    getQuiz,
+    setQuiz,
   };
+}
+
+const DRAFT_PREFIX = 'lv-code-';
+
+/** 导出进度与代码草稿为 JSON 文本（用于备份或换浏览器） */
+export function exportProgress(): string {
+  const drafts: Record<string, string> = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(DRAFT_PREFIX)) drafts[k] = localStorage.getItem(k) ?? '';
+    }
+  } catch {
+    /* storage unavailable — export progress only */
+  }
+  return JSON.stringify({ version: 1, progress: current, drafts }, null, 2);
+}
+
+/** 导入 exportProgress 生成的 JSON；格式不对返回 false，不改动现有进度 */
+export function importProgress(json: string): boolean {
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return false;
+  }
+  const d = data as { progress?: Record<string, unknown>; drafts?: Record<string, unknown> };
+  const p = parseProgress(d?.progress);
+  if (!p) return false;
+  current = p;
+  try {
+    for (const [k, v] of Object.entries(d.drafts ?? {})) {
+      if (k.startsWith(DRAFT_PREFIX) && typeof v === 'string') localStorage.setItem(k, v);
+    }
+  } catch {
+    /* storage unavailable — progress stays in memory */
+  }
+  emit();
+  return true;
 }
 
 export const totalExercises = chapters.reduce((a, c) => a + c.exercises.length, 0);

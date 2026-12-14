@@ -26,8 +26,7 @@ export interface WaveSignal {
 export interface SimErrorInfo {
   message: string;
   line?: number;
-  /** 1-based line number offset of the user source if the testbench was appended */
-  userLine?: number;
+  source?: number;
 }
 
 export interface SimResult {
@@ -42,6 +41,8 @@ export interface SimOptions {
   top?: string;
   maxTime?: number;
   budget?: number;
+  maxChanges?: number;
+  compactWave?: boolean;
 }
 
 function collectWaveform(top: Instance): WaveSignal[] {
@@ -66,7 +67,15 @@ export function simulate(
 ): SimResult {
   const srcs = Array.isArray(sources) ? sources : [sources];
   try {
-    const defs = srcs.flatMap((s) => parseModule(s));
+    const defs = [];
+    for (const [source, src] of srcs.entries()) {
+      try {
+        defs.push(...parseModule(src));
+      } catch (e) {
+        if (!(e instanceof ParseError || e instanceof LexError)) throw e;
+        return { console: [], waveform: [], errors: [{ message: e.message, line: e.line, source }], finished: false, time: 0 };
+      }
+    }
     let elab;
     try {
       elab = elaborate(defs, opts.top);
@@ -78,6 +87,8 @@ export function simulate(
     }
     const scheduler: Scheduler = elab.scheduler;
     scheduler.maxTime = opts.maxTime ?? 20000;
+    if (opts.maxChanges !== undefined) scheduler.maxChanges = opts.maxChanges;
+    scheduler.compactWave = opts.compactWave === true;
     if (opts.budget !== undefined) scheduler.budget = opts.budget;
     scheduler.run();
     return {

@@ -1,0 +1,106 @@
+.circuit-lab { container-type: inline-size; }
+.lab-caption, .lab-ports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.lab-caption span { color: var(--text-muted); font-size: 13px; }
+.lab-caption button {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--green-deep);
+}
+.lab-workspace {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 12px;
+}
+.lab-diagram { min-width: 0; flex: 1; }
+.lab-ports {
+  font: 600 13px var(--font-mono);
+  margin-bottom: 8px;
+}
+.lab-ports output { margin-left: auto; }
+.lab-ports button {
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+.lab-ports button[aria-pressed="true"] { background: var(--green-bg); color: var(--brand-text); }
+.lab-ports button:hover, .lab-ports button[aria-pressed="true"] { border-color: var(--green-deep); }
+.lab-diagram .gate-scroll {
+  background: radial-gradient(var(--border) 0.65px, transparent 1px) 0 0 / 14px 14px var(--surface);
+  border-radius: 8px;
+  padding: 6px;
+}
+.lab-diagram .gate-svg { margin: 0 auto; width: 100%; }
+.lab-diagram .wire-gap { stroke: var(--surface); stroke-width: 6; }
+.lab-diagram .wire-dot { fill: var(--text-muted); }
+.lab-diagram .gate-wire { stroke: var(--text-muted); stroke-width: 2; }
+.lab-diagram [data-level="1"] .gate-wire { stroke: var(--green-deep); stroke-width: 3; }
+.lab-diagram [data-level="x"] .gate-wire { stroke: var(--warn); stroke-dasharray: 5 3; }
+.lab-diagram .lab-net, .lab-diagram .lab-pin text { font: 600 14px var(--font-mono); fill: var(--text); }
+.lab-diagram [data-level="1"] .lab-net, .lab-diagram .wire-dot[data-level="1"],
+.lab-diagram [data-level="1"] .wire-dot { fill: var(--green-deep); }
+.lab-pin rect { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+.lab-pin[data-level="1"] rect { fill: var(--green-bg); stroke: var(--green-deep); }
+.lab-switch { cursor: pointer; }
+.lab-switch:hover rect, .lab-switch:focus-visible rect { stroke: var(--green-deep); stroke-width: 2.5; }
+.lab-gate { cursor: pointer; }
+.lab-gate:focus:not(:focus-visible), .lab-switch:focus:not(:focus-visible) { outline: none; }
+.lab-hit { fill: transparent; }
+.lab-gate:hover .lab-hit, .lab-gate[aria-pressed="true"] .lab-hit {
+  fill: var(--green-bg);
+  fill-opacity: 0.35;
+  stroke: var(--green-deep);
+  stroke-dasharray: 4 2;
+}
+.lab-expression {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--green-deep);
+  overflow-wrap: anywhere;
+}
+.circuit-lab .tt-card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  max-width: 100%;
+}
+.circuit-lab .tt-card table { width: 100%; font-family: var(--font-mono); }
+.circuit-lab .tt-card .table-wrap { margin: 0; }
+.circuit-lab .tt-card td, .circuit-lab .tt-card th { padding: 3px 11px; }
+.circuit-lab .tt-card tbody tr { cursor: pointer; }
+.circuit-lab .tt-card td:first-child { padding: 0; }
+.circuit-lab .tt-card button {
+  display: block;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  width: 100%;
+  cursor: pointer;
+  padding: 4px 11px;
+}
+.circuit-lab .tt-card tbody tr:hover { background: var(--surface-2); }
+.circuit-lab .tt-card tbody .is-current, .circuit-lab .tt-card tbody .is-current:hover {
+  font-weight: 700;
+  color: var(--brand-text);
+  background: var(--green-bg);
+  box-shadow: inset 3px 0 var(--green-deep);
+}
+@container (max-width: 650px) {
+  .lab-workspace { flex-direction: column; align-items: stretch; }
+  .lab-diagram .gate-scroll { padding: 3px; }
+  .lab-ports output { margin-left: 0; }
+}

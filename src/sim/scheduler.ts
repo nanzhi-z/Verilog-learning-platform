@@ -93,7 +93,14 @@ export class Scheduler {
   maxTime = 100000;
   maxDelta = 10000;
   budget = 5_000_000;
-  allSignals: Signal[] = [];
+  maxChanges = 100_000;
+  compactWave = false;
+  private recorded = 0;
+  private recordedBits = 0;
+  private outputLength = 0;
+  private instances = 0;
+  private signalBits = 0;
+  private pendingBits = 0;
 
   private ready: Proc[] = [];
   private nba: { apply: () => void }[] = [];
@@ -102,9 +109,27 @@ export class Scheduler {
   private delta = 0;
   private stopped = false;
 
+  // Limit allocations during elaboration, before the timed simulation starts.
+  reserveInstance(depth: number): void {
+    if (depth > 128 || ++this.instances > 4096) {
+      throw new SimError('模块实例数量或嵌套层数超限，请检查模块是否循环例化。');
+    }
+  }
+
+  reserveSignal(width: number): void {
+    this.signalBits += width;
+    if (this.signalBits > 1_000_000) {
+      throw new SimError('总信号位数超限，请检查总线位宽和模块实例数量。');
+    }
+  }
+
   // ---------- console ----------
 
   write(text: string, newline: boolean): void {
+    this.outputLength += text.length;
+    if (this.outputLength > 131072 || this.console.length >= 1000) {
+      throw new SimError('控制台输出过多，请减少循环中的 $display 或 $write。');
+    }
     if (newline) {
       this.console.push(this.partial + text);
       this.partial = '';
@@ -196,7 +221,18 @@ export class Scheduler {
     if (sig.value.equals(v)) return;
     const old = sig.value;
     sig.value = v;
-    if (!sig.hidden) sig.changes.push({ t: this.now, v });
+    if (!sig.hidden) {
+      // 波形保留每个时刻的最终值。下面的事件唤醒仍处理全部 delta 变化。
+      const last = sig.changes[sig.changes.length - 1];
+      if (this.compactWave && last.t === this.now) last.v = v;
+      else {
+        this.recordedBits += v.width;
+        if (++this.recorded > this.maxChanges || this.recordedBits > 3_000_000) {
+          throw new SimError('波形记录量超限，请缩短实验或检查时钟和循环退出条件。');
+        }
+        sig.changes.push({ t: this.now, v });
+      }
+    }
     const oldLsb = old.bit(0);
     const newLsb = v.bit(0);
     for (const w of sig.watchers) {
@@ -208,7 +244,11 @@ export class Scheduler {
     }
   }
 
-  scheduleNBA(apply: () => void): void {
+  scheduleNBA(apply: () => void, width: number): void {
+    this.pendingBits += width;
+    if (this.nba.length >= 100_000 || this.pendingBits > 3_000_000) {
+      throw new SimError('同一时刻的非阻塞赋值过多，请检查循环和总线位宽。');
+    }
     this.nba.push({ apply });
   }
 
@@ -285,6 +325,7 @@ export class Scheduler {
         }
         const items = this.nba;
         this.nba = [];
+        this.pendingBits = 0;
         for (const it of items) {
           if (this.finished) break;
           it.apply();

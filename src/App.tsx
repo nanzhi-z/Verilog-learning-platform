@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
+import { useScrollMemory } from './scrollMemory';
 
 // 路由级代码分割：练习页（含 CodeMirror）与仿真器按需加载，不进入首屏
 const Home = lazy(() => import('./pages/Home'));
@@ -8,6 +9,7 @@ const ReadPage = lazy(() => import('./pages/ReadPage'));
 const ExercisePage = lazy(() => import('./pages/ExercisePage'));
 const Notebook = lazy(() => import('./pages/Notebook'));
 const Cheatsheet = lazy(() => import('./pages/Cheatsheet'));
+const SearchPage = lazy(() => import('./pages/SearchPage'));
 
 function RouteLoading() {
   return (
@@ -23,18 +25,15 @@ function ReKey({ children }: { children: ReactNode }) {
   return <div key={pathname}>{children}</div>;
 }
 
-function ScrollTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+function ScrollMemory() {
+  useScrollMemory();
   return null;
 }
 
 export default function App() {
   return (
     <HashRouter>
-      <ScrollTop />
+      <ScrollMemory />
       <Header />
       <Suspense fallback={<RouteLoading />}>
         <Routes>
@@ -57,6 +56,7 @@ export default function App() {
           />
           <Route path="/notebook" element={<Notebook />} />
           <Route path="/cheatsheet" element={<Cheatsheet />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

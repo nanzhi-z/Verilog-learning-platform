@@ -1,0 +1,124 @@
+.io-board {
+  margin: 14px 0;
+  padding: 14px 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+}
+.io-title, .io-panel, .io-buses, .io-bus, .io-bits, .io-slots,
+.io-road > div, .io-breathe, .io-digits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.io-board p, .io-title span { font-size: 13px; color: var(--text-muted); }
+.io-board p { margin: 10px 0 0; }
+.io-title { justify-content: space-between; gap: 5px; }
+.io-panel {
+  margin-top: 9px;
+  padding: 18px;
+  justify-content: center;
+  gap: 22px;
+  background: radial-gradient(#264047 0.8px, transparent 1px) 0 0 / 16px 16px #0e2330;
+  border-radius: 8px;
+  color: #d9f5ff;
+  font: 13px/1.5 var(--font-mono), var(--font-sans);
+}
+.io-buses { gap: 9px 22px; justify-content: center; min-width: 0; }
+.io-panel > * { max-width: 100%; min-width: 0; }
+.io-panel > :first-child:not(:only-child) { flex: 1 1 240px; }
+.io-panel > .io-buses:not(:only-child) { flex: 1 1 235px; }
+.io-bus { gap: 6px 10px; justify-content: center; min-width: 0; }
+.io-bus b { color: #d2e7ed; }
+.io-bits { gap: 4px; }
+.io-word { color: #b5d8e9; overflow-wrap: anywhere; }
+.io-lamp {
+  --bulb: #55f597;
+  width: 15px;
+  height: 15px;
+  background: #243e4d;
+  box-shadow: inset 0 0 0 1px #516c78;
+  border-radius: 50%;
+  text-align: center;
+  font: 600 12px/15px var(--font-mono);
+  color: #fcd292;
+}
+.io-lamp.r { --bulb: #ff6262; }
+.io-lamp.y { --bulb: #ffc351; }
+.io-lamp[data-bit="1"] {
+  background: var(--bulb);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--bulb) 45%, transparent), inset 0 2px 3px #ffffff66;
+}
+.io-digits, .io-road > div, .io-breathe, .io-slots {
+  justify-content: center;
+  gap: 12px;
+}
+.io-digits > div, .io-display { text-align: center; }
+.io-digits small { display: block; }
+.io-display button {
+  border: 1px solid #456675;
+  color: #b6e6fb;
+  background: #173242;
+  border-radius: 6px;
+  margin: 8px auto 0;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.io-display button:hover, .io-display button[aria-pressed="true"] { border-color: #55f597; color: #55f597; }
+.io-road > div { margin: 6px auto; }
+.io-road .io-lamp { width: 28px; height: 28px; line-height: 28px; }
+.io-watch { font-size: 44px; letter-spacing: 0.15em; color: #55f597; text-align: center; }
+.io-slots { gap: 6px; }
+.io-slots div {
+  display: grid;
+  gap: 2px;
+  place-items: center;
+  min-width: 48px;
+  background: #193341;
+  color: #a2c2d1;
+  padding: 7px;
+  border: 1px solid #405a68;
+  border-radius: 6px;
+}
+.io-slots div[data-active="true"] { color: #55f597; border-color: currentColor; background: #123e39; }
+.io-slots strong { font-size: 17px; }
+.io-slots span { min-height: 20px; }
+.io-pwm { display: grid; gap: 8px; justify-items: center; }
+.io-sampled { display: grid; gap: 4px; color: #bdd6e6; }
+.io-sampled strong { color: #8bfac4; font-size: 15px; }
+.io-pwm meter { width: 155px; }
+.io-breathe span { width: 36px; height: 36px; background: #55f597; box-shadow: 0 0 20px #55f597; border-radius: 50%; }
+.io-pixels svg, .io-plot svg { display: block; width: 100%; margin-top: 6px; }
+.io-pixels svg { background: repeating-linear-gradient(-45deg,#1c3442,#1c3442 4px,#355465 4px,#355465 8px); }
+.io-plot svg { border: 1px solid #355465; background: linear-gradient(#223e4c 1px,transparent 1px) 0 0 / 100% 25%; }
+.io-link > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 350px;
+  margin: 5px auto;
+}
+.io-link-wire {
+  display: flex;
+  flex: 1;
+  text-align: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: #a8bdcf;
+  font-size: 12px;
+}
+.io-link-wire::before, .io-link-wire::after { content: ''; height: 1.5px; background: currentColor; flex: 1; }
+.io-link-wire i { font-style: normal; }
+.io-link-wire i:first-child { order: -1; }
+.io-link-wire i:last-child { order: 1; }
+.io-link-wire[data-bit="1"] { color: #55f597; }
+.io-pixels > div + div { margin-top: 8px; }
+@media (max-width: 530px) {
+  .io-panel { padding: 14px 8px; }
+  .io-bits { gap: 3px; }
+  .io-lamp { width: 11px; height: 11px; line-height: 11px; }
+}

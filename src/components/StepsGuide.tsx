@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GuideStep } from '../content/types';
 import { InlineMD } from './md';
+import { VerilogCode } from './verilogHighlight';
 
 /** 分步引导：把综合题拆成多步脚手架，默认折叠，建议逐步展开 */
 export default function StepsGuide({ steps }: { steps: GuideStep[] }) {
@@ -13,7 +14,7 @@ export default function StepsGuide({ steps }: { steps: GuideStep[] }) {
         {steps.map((s, i) => {
           const isOpen = open === i;
           return (
-            <div key={i} className="step-item">
+            <div key={i}>
               <button
                 className="step-head"
                 onClick={() => setOpen(isOpen ? null : i)}
@@ -32,7 +33,7 @@ export default function StepsGuide({ steps }: { steps: GuideStep[] }) {
                   </p>
                   {s.code && (
                     <div className="codeblock">
-                      <pre>{s.code}</pre>
+                      <VerilogCode code={s.code} />
                     </div>
                   )}
                 </div>

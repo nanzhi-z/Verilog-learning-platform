@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTitle } from '../useTitle';
+import { useScrollRestore } from '../scrollMemory';
 
 interface CheatItem {
   syntax: string;
@@ -62,7 +63,7 @@ const SECTIONS: CheatSection[] = [
       { syntax: '&& || !', note: '逻辑 与 / 或 / 非' },
       { syntax: '+ - * / %', note: '算术运算' },
       { syntax: '<< >>', note: '逻辑移位（补 0）' },
-      { syntax: '<<< >>>', note: '算术移位（>>> 保留符号位）' },
+      { syntax: '<<< >>>', note: '算术移位：>>> 用最高位补位（本仿真器无 signed，按位模式处理）' },
       { syntax: '== !=', note: '逻辑相等（任一未知则结果为 x）' },
       { syntax: '=== !==', note: 'case 相等（逐位比较 x/z）' },
       { syntax: '{a, b}', note: '位拼接' },
@@ -87,11 +88,13 @@ const SECTIONS: CheatSection[] = [
   {
     title: '系统任务',
     items: [
-      { syntax: '$display("...", x);', note: '打印，格式 %b %d %h %o %t' },
-      { syntax: '$monitor(...);', note: '参数变化时自动打印' },
+      { syntax: '$display("...", x);', note: '打印一行，格式 %b %d %h %o %s %t' },
+      { syntax: '$write("...", x);', note: '打印但不换行' },
       { syntax: '$finish;', note: '结束仿真' },
       { syntax: '$time', note: '当前仿真时间' },
-      { syntax: '$random', note: '返回随机数' },
+      { syntax: '$random', note: '返回随机数，测试台常用' },
+      { syntax: '$monitor(...)', note: '本仿真器不支持；需要「变化时打印」可在 always @(*) 中用 $display' },
+      { syntax: '$dumpfile / $dumpvars', note: '会被忽略：本仿真器始终记录全部波形' },
     ],
   },
 ];
@@ -99,6 +102,7 @@ const SECTIONS: CheatSection[] = [
 export default function Cheatsheet() {
   const [q, setQ] = useState('');
   useTitle('语法速查 · Learn Verilog');
+  useScrollRestore();
 
   const filtered = useMemo(() => {
     const key = q.trim().toLowerCase();

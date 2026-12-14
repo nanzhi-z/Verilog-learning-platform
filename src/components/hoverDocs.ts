@@ -26,9 +26,11 @@ const DOCS: Record<string, string> = {
   default: 'case 中未列出的其余情况。',
   $display: '按格式打印一行到控制台（类似 printf）。',
   $write: '打印但不换行。',
-  $monitor: '持续监视：参数变化时自动打印。',
+  $monitor: '本仿真器不支持 $monitor；需要「变化时打印」可在 always @(*) 中用 $display。',
   $finish: '结束仿真。',
-  $stop: '暂停仿真（交互调试用）。',
+  $stop: '本仿真器不支持 $stop；请用 $finish 结束仿真。',
+  $dumpfile: '会被忽略：本仿真器始终记录全部波形。',
+  $dumpvars: '会被忽略：本仿真器始终记录全部波形。',
   $time: '当前仿真时间（64 位）。',
   $random: '返回一个随机数，测试台常用。',
 };

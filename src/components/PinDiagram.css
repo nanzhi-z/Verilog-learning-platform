@@ -1,0 +1,21 @@
+.pin-reference { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 14px; min-width: 0; }
+.pin-reference summary { cursor: pointer; color: var(--green-deep); font-size: 13px; font-weight: 600; }
+.pin-reference p { color: var(--text-muted); font-size: 13px; margin: 0; }
+.pin-scroll { max-width: 100%; overflow-x: auto; margin-block: 8px; }
+.pin-scroll svg {
+  display: block; width: min(100%, 560px); min-width: 380px; margin: 0 auto;
+  stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; fill: none;
+  color: var(--text-muted); text-anchor: middle;
+}
+.pin-scroll text { fill: currentColor; stroke: none; font: 15px var(--font-sans); }
+.pin-scroll .pin-level, .pin-scroll .pin-chip { font: 600 16px var(--font-mono); color: var(--text); }
+.pin-source { fill: var(--surface-2); }
+.pin-branch[data-value="1"] :is(.pin-trace,.pin-level,.pin-junction) { color: var(--green-deep); }
+.pin-branch[data-value="1"] .pin-light { fill: #4be49c; opacity: .72; }
+.pin-branch:is([data-value="x"],[data-value="z"]) .pin-light { fill: #ffac76; opacity: .72; }
+.pin-branch:is([data-value="x"],[data-value="z"]) .pin-trace { stroke: var(--warn); stroke-dasharray: 4 4; }
+.pin-junction { fill: currentColor; }
+.pin-trace { stroke: currentColor; }
+.pin-light,.pin-hit { stroke: none; fill: transparent; }
+.pin-switch { cursor: pointer; }
+.pin-switch:is(:hover,:focus-visible) .pin-hit { stroke: var(--green-deep); stroke-dasharray: 4 3; }

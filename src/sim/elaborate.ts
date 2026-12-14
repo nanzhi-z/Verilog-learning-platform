@@ -171,8 +171,10 @@ function buildInstance(
   path: string,
   overrides: Map<string, number>,
   scheduler: Scheduler,
-  defs: Map<string, ModuleDef>
+  defs: Map<string, ModuleDef>,
+  depth = 1
 ): BuildResult {
+  scheduler.reserveInstance(depth);
   const inst = new Instance();
   inst.name = instName;
   inst.defName = def.name;
@@ -182,6 +184,7 @@ function buildInstance(
   const ctx: Ctx = { inst, scheduler };
 
   const mkSignal = (name: string, width: number, isReg: boolean): Signal => {
+    scheduler.reserveSignal(width);
     const disp = path ? `${path}.${name}` : name;
     const s = new Signal(disp, name, width, isReg, isReg ? Vec.xes(width) : Vec.fill(width, Z));
     inst.signals.set(name, s);
@@ -262,7 +265,7 @@ function buildInstance(
       }
     }
     const childPath = path ? `${path}.${item.name}` : item.name;
-    const child = buildInstance(childDef, item.name, childPath, childOverrides, scheduler, defs);
+    const child = buildInstance(childDef, item.name, childPath, childOverrides, scheduler, defs, depth + 1);
     inst.children.set(item.name, child.inst);
     regInits.push(...child.regInits);
   }
@@ -290,6 +293,21 @@ function buildInstance(
         throw new SimError(`port '${portName}' of module '${item.module}' is not declared inside the module`, item.line);
       }
       if (expr === null) return; // unconnected
+      const dir = portDir.get(portName)!;
+      const bindPort = (target: Signal) => {
+        remapPort(child, childSig, target);
+        if (dir === 'input') return;
+        // A procedural output already drives X before its first assignment.
+        // Preserve it through wrapper modules and part-select connections.
+        if (!target.isReg && (childSig.isReg || childSig.allowProcedural)) {
+          target.allowProcedural = true;
+          target.value = childSig.value;
+          target.changes[0].v = target.value;
+        }
+        if (target.isReg && (!childSig.isReg || childSig.allowContinuous)) {
+          target.allowContinuous = true;
+        }
+      };
       if (expr.kind === 'id') {
         const name = expr.name;
         if (inst.children.has(name)) {
@@ -301,6 +319,7 @@ function buildInstance(
         let target = inst.signals.get(name);
         if (!target && inst.params.has(name)) {
           // parameter as port connection → constant
+          scheduler.reserveSignal(childSig.width);
           const s = new Signal(
             (path ? `${path}.` : '') + `${item.name}.${portName}`,
             `${item.name}.${portName}`,
@@ -327,18 +346,7 @@ function buildInstance(
             item.line
           );
         }
-        child.signals.set(portName, target);
-        remapPort(child, childSig, target);
-        const dir = portDir.get(portName)!;
-        // propagate drive permissions through the alias chain: a parent-side net
-        // must stay assignable when any downstream level drives it procedurally
-        // (reg port) or continuously (assign-driven wire port).
-        if (dir !== 'input' && !target.isReg && (childSig.isReg || childSig.allowProcedural)) {
-          target.allowProcedural = true;
-        }
-        if (dir !== 'input' && target.isReg && (!childSig.isReg || childSig.allowContinuous)) {
-          target.allowContinuous = true;
-        }
+        bindPort(target);
       } else {
         // expression connection: constant, or built from parent signals/params
         const ids = new Set<string>();
@@ -368,6 +376,7 @@ function buildInstance(
         if (allConst) {
           const v = evalExpr(expr, ctx);
           if (typeof v === 'string') throw new SimError('string cannot be connected to a port', item.line);
+          scheduler.reserveSignal(childSig.width);
           const s = new Signal(
             (path ? `${path}.` : '') + `${item.name}.${portName}`,
             `${item.name}.${portName}`,
@@ -382,6 +391,7 @@ function buildInstance(
         } else {
           // route through a hidden net: assign h = expr (input) / assign expr = h (output)
           const hname = `${item.name}.${portName}`;
+          scheduler.reserveSignal(childSig.width);
           const h = new Signal(
             (path ? `${path}.` : '') + hname,
             hname,
@@ -391,9 +401,7 @@ function buildInstance(
           );
           h.hidden = true;
           inst.signals.set(hname, h);
-          child.signals.set(portName, h);
-          remapPort(child, childSig, h);
-          const dir = portDir.get(portName)!;
+          bindPort(h);
           if (dir === 'input') {
             inst.extraAssigns.push({ line: item.line, lhs: { kind: 'lvid', line: item.line, name: hname }, rhs: expr });
           } else {
@@ -441,6 +449,7 @@ function createProcs(
           if (inst.children.has(name) || inst.functions.has(name)) {
             throw new SimError(`cannot assign to '${name}' — not a signal`, lv.line);
           }
+          scheduler.reserveSignal(1);
           const s = new Signal(
             (inst.path ? `${inst.path}.` : '') + name,
             name,

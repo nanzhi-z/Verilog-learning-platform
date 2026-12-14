@@ -43,14 +43,18 @@ export function rangeWidth(range: Range, ctx: Ctx): number {
   if (!range) return 1;
   const msb = evalConst(range.msb, ctx);
   const lsb = evalConst(range.lsb, ctx);
-  return Math.abs(msb - lsb) + 1;
+  const width = Math.abs(msb - lsb) + 1;
+  if (width > 65536) throw new SimError('声明位宽过大，请检查总线范围。', range.msb.line);
+  return width;
 }
 
 /** evaluate a constant expression (params only) to a number */
 function evalConst(e: Expr, ctx: Ctx): number {
   const v = evalExpr(e, ctx);
   if (typeof v === 'string') throw new SimError('string is not a constant expression', (e as { line?: number }).line);
-  return v.requireNumber('constant');
+  const n = v.requireNumber('constant');
+  if (!Number.isSafeInteger(n)) throw new SimError('常量超出支持的整数范围。', e.line);
+  return n;
 }
 
 function expectVec(v: Vec | string, line: number | undefined, what: string): Vec {
@@ -164,21 +168,23 @@ function resolveLValue(lv: LValue, ctx: Ctx): ResolvedLValue {
   };
 
   if (lv.kind === 'lvconcat') {
-    return { kind: 'concat', parts: lv.parts.map((p) => r(p)) };
+    const parts = lv.parts.map((p) => r(p));
+    if (parts.reduce((n,p) => n + pieceWidth(p), 0) > 65536) {
+      throw new SimError('赋值目标拼接位宽过大。', lv.line);
+    }
+    return { kind: 'concat', parts };
   }
   return { kind: 'one', t: r(lv) };
 }
 
 function pieceWidth(t: LTarget | LTargetLocal): number {
   if (t.dead) return 0;
-  if (t.kind === 'sig') {
-    if (t.idx !== undefined) return 1;
-    if (t.hi !== undefined && t.lo !== undefined) return t.hi - t.lo + 1;
-    return t.sig.width;
-  }
   if (t.idx !== undefined) return 1;
-  if (t.hi !== undefined && t.lo !== undefined) return t.hi - t.lo + 1;
-  return t.local.width;
+  if (t.hi !== undefined && t.lo !== undefined) {
+    if (t.hi - t.lo >= 65536) throw new SimError('赋值目标切片范围过大。');
+    return t.hi - t.lo + 1;
+  }
+  return t.kind === 'sig' ? t.sig.width : t.local.width;
 }
 
 function applyPiece(t: LTarget | LTargetLocal, v: Vec, continuous: boolean, ctx: Ctx): void {
@@ -297,11 +303,13 @@ export function evalExpr(e: Expr, ctx: Ctx): Vec | string {
       let hi = evalConst(e.msb, ctx);
       let lo = evalConst(e.lsb, ctx);
       if (hi < lo) [hi, lo] = [lo, hi];
+      if (hi - lo >= 65536) throw new SimError('切片范围过大。', e.line);
       return base.slice(hi, lo);
     }
     case 'concat': {
       const parts = e.parts.map((p) => expectVec(evalExpr(p, ctx), e.line, 'concatenation'));
       if (!parts.length) throw new SimError('empty concatenation {}', e.line);
+      if (parts.reduce((sum, v) => sum + v.width, 0) > 65536) throw new SimError('拼接位宽过大。', e.line);
       return Vec.concat(parts);
     }
     case 'repl': {
@@ -310,6 +318,7 @@ export function evalExpr(e: Expr, ctx: Ctx): Vec | string {
       if (n > 65536) throw new SimError('replication count too large', e.line);
       const v = expectVec(evalExpr(e.value, ctx), e.line, 'replication');
       if (n === 0) return new Vec([]);
+      if (n * v.width > 65536) throw new SimError('复制位宽过大。', e.line);
       return Vec.concat(new Array(n).fill(v));
     }
     case 'unary': {
@@ -582,7 +591,7 @@ export function* execStmt(s: Stmt, ctx: Ctx): Generator<YieldCond, void, unknown
       if (res.kind === 'one') {
         const t = res.t;
         if (t.kind === 'local') throw new SimError('cannot schedule nonblocking assignment to a function local', s.line);
-        sched.scheduleNBA(() => applyPiece(t, v, false, ctx));
+        sched.scheduleNBA(() => applyPiece(t, v, false, ctx), v.width);
       } else {
         const parts = res.parts;
         const total = parts.reduce((a, p) => a + pieceWidth(p), 0);
@@ -595,7 +604,7 @@ export function* execStmt(s: Stmt, ctx: Ctx): Generator<YieldCond, void, unknown
             applyPiece(parts[k], vv.slice(off + w - 1, off), false, ctx);
             off += w;
           }
-        });
+        }, total);
       }
       return;
     }

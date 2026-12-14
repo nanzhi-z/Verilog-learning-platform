@@ -1,6 +1,7 @@
 /** Content data model for the Learn Verilog course. */
 
 export type Block =
+  | { k: 'lab'; id: string }
   | { k: 'p'; t: string }
   | { k: 'h2'; t: string }
   | { k: 'h3'; t: string }

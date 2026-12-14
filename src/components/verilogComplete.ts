@@ -21,9 +21,9 @@ const keywordOptions: Completion[] = KEYWORDS.map((label) => ({
   type: 'keyword',
 }));
 
+// 只列出仿真器真正支持的系统任务，避免补全后运行报错
 const systemOptions: Completion[] = [
-  '$display', '$write', '$finish', '$stop', '$time', '$random',
-  '$monitor', '$dumpfile', '$dumpvars',
+  '$display', '$write', '$finish', '$time', '$random',
 ].map((label) => ({ label, type: 'builtin', detail: '系统任务' }));
 
 const snippetOptions: Completion[] = [

@@ -2,11 +2,15 @@ import type { TruthTable } from '../content/types';
 import { InlineMD } from './md';
 
 /** 预期真值表：做题前先明确「什么输入该得到什么输出」 */
-export default function TruthTableView({ table }: { table: TruthTable }) {
+export default function TruthTableView({ table, selected, onSelect }: {
+  table: TruthTable;
+  selected?: number;
+  onSelect?: (row: string[]) => void;
+}) {
   return (
     <div className="tt-card">
       <div className="tt-title">
-        预期真值表{table.caption ? ` · ${table.caption}` : ''}
+        预期真值表{onSelect ? ' · 点选输入' : table.caption ? ` · ${table.caption}` : ''}
       </div>
       <div className="table-wrap">
         <table>
@@ -19,10 +23,16 @@ export default function TruthTableView({ table }: { table: TruthTable }) {
           </thead>
           <tbody>
             {table.rows.map((r, i) => (
-              <tr key={i}>
+              <tr key={i} className={selected === i ? 'is-current' : ''}
+                  onClick={onSelect && (() => onSelect(r))}>
                 {r.map((c, j) => (
                   <td key={j}>
-                    <InlineMD t={c} />
+                    {onSelect && j === 0 ? (
+                      <button type="button" aria-pressed={selected === i}
+                        aria-label={table.head.map((h, k) => `${h} = ${r[k]}`).join('，')}>
+                        {c}
+                      </button>
+                    ) : <InlineMD t={c} />}
                   </td>
                 ))}
               </tr>

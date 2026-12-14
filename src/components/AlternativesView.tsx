@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Alternative } from '../content/types';
 import { InlineMD } from './md';
+import { VerilogCode } from './verilogHighlight';
 
 /** 同一电路的多种写法（如 assign 与 always @(*)），用标签切换对比 */
 export default function AlternativesView({ alternatives }: { alternatives: Alternative[] }) {
@@ -23,12 +24,12 @@ export default function AlternativesView({ alternatives }: { alternatives: Alter
           </button>
         ))}
       </div>
-      <div className="alt-body">
+      <div>
         <p className="alt-note">
           <InlineMD t={cur.note} />
         </p>
         <div className="codeblock">
-          <pre>{cur.code}</pre>
+          <VerilogCode code={cur.code} />
         </div>
       </div>
     </div>
